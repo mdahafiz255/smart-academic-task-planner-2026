@@ -1,0 +1,129 @@
+================================================================================
+SMART ACADEMIC TASK PLANNER — IMPLEMENTED FEATURES (SUMMARY)
+================================================================================
+
+1. WORKLOAD PLANNER
+--------------------------------------------------------------------------------
+What it does:
+  - Shows one calendar week of non-completed tasks whose DUE DATE falls in that week.
+  - Each task's ESTIMATED HOURS count on its due date (if missing, counts as 1 hour).
+  - Compares planned load to your WEEKLY STUDY CAPACITY.
+
+User interface:
+  - Route: /planner (linked in sidebar as "Workload planner").
+  - Week navigation: previous / next week, "This week" button.
+  - Summary cards: weekly capacity, planned hours, headroom, tips.
+  - Bar chart: hours by due date vs daily guideline (capacity / 7).
+  - Day-by-day list: flags "heavy day" (above daily guideline) and "deadline clash"
+    (3+ tasks due the same day).
+
+Settings:
+  - Profile form: "Weekly study capacity (hours)" — saved via PUT /api/auth/profile
+    as weeklyCapacityHours (1–168, default 20 in DB).
+
+API:
+  - GET /api/planner/week?weekStart=YYYY-MM-DD  (authenticated)
+  - weekStart must be a local calendar date (Monday of the week you want).
+
+Database:
+  - users.weeklyCapacityHours (Float, default 20)
+
+Technical note:
+  - Frontend sends weekStart as local YYYY-MM-DD (not toISOString()) so the
+    header week range matches the API. Backend parses YYYY-MM-DD as local date parts.
+
+
+2. ASSESSMENT TEMPLATES (RULE-BASED, NO AI)
+--------------------------------------------------------------------------------
+What it does:
+  - For a task that HAS A DUE DATE, adds milestone SUBTASKS with SUGGESTED TARGET
+    DATES working BACKWARD from that due date.
+
+Templates:
+  - ESSAY — research, outline, first draft, revise, proofread/submit
+  - EXAM_PREP — syllabus review, weak topics, practice, past papers, final review
+  - LAB_REPORT — experiment/data, analysis, write-up, discussion, final submit
+
+User interface:
+  - Edit Task dialog: "Assessment templates" (right column on large screens;
+    stacked below form on small screens).
+  - Checkbox: "Replace existing subtasks" — if checked, existing subtasks are
+    deleted before applying; otherwise new milestones are appended.
+
+API:
+  - POST /api/tasks/:id/assessment-template
+  - Body: { "template": "ESSAY" | "EXAM_PREP" | "LAB_REPORT",
+            "replaceExisting"?: boolean }
+
+Database:
+  - subtasks.suggestedDueDate (optional DateTime) — template milestone dates
+
+
+3. TASK DETAILS MODAL + SUBTASKS
+--------------------------------------------------------------------------------
+What it does:
+  - "Details" on a task card opens a large modal with full task info.
+  - Subtasks: add new lines, mark complete / undo complete, delete.
+  - Progress bar: X of Y subtasks completed.
+  - Shows suggested target dates from templates where present.
+  - "Edit task" closes details and opens the edit dialog.
+
+API (subtasks):
+  - POST   /api/tasks/:id/subtasks           — create { title, description? }
+  - PATCH  /api/tasks/:taskId/subtasks/:subtaskId/complete
+  - PUT    /api/tasks/:taskId/subtasks/:subtaskId — update title/description;
+           body { "status": "PENDING" } to undo completion
+  - DELETE /api/tasks/:taskId/subtasks/:subtaskId
+
+Backend:
+  - Subtask update accepts optional status + clears completedAt when not COMPLETED.
+
+UI:
+  - Task cards: "Details" button; optional line showing subtask count when available.
+
+
+4. TASK EDIT / CREATE DIALOG (LAYOUT)
+--------------------------------------------------------------------------------
+  - Wide modal (~1180px max), min height, vertically centered.
+  - Left column layout:
+      Title (full width)
+      Description (full width)
+      Row: Due date | Priority
+      Row: Status | Est. hours
+      Row: Category | Course
+  - Right column (edit + task has due date): templates + milestones panel.
+
+
+5. TOAST FIXES
+--------------------------------------------------------------------------------
+  - Success toasts for subtask add/remove use description + variant success so
+    messages do not show "undefined" (useToast concatenates title + description).
+
+
+6. NAVIGATION
+--------------------------------------------------------------------------------
+  - Sidebar: "Workload planner" -> /planner
+
+
+7. FRONTEND API / HOOKS (HIGH LEVEL)
+--------------------------------------------------------------------------------
+  - plannerAPI.week(weekStart?), useWeekPlanner
+  - tasksAPI.applyAssessmentTemplate, useApplyAssessmentTemplate
+  - tasksAPI.subtasks.complete, useCreateSubtask, useToggleSubtaskDone,
+    useDeleteSubtask
+  - useTask(id, { enabled }) optional second argument
+  - Profile update invalidates planner queries when capacity changes
+
+
+8. README
+--------------------------------------------------------------------------------
+  - Root README.md updated to document features, APIs, schema fields, and setup.
+
+
+9. REPOSITORY
+--------------------------------------------------------------------------------
+  - Root .gitignore added for node_modules, .next, logs, .env, etc.
+
+================================================================================
+END OF FILE
+================================================================================
